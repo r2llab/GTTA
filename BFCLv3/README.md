@@ -3,7 +3,7 @@
 ### Environment Setup
 Follow the environment setup [guide](berkeley-function-call-leaderboard/README.md) for BFCLv3.
 
-### Parametric Test-Time Adaptation
+### Syntactic Alignment (SA)
 
 **Setup:**
 1. Replace the `model_runner.py` file in vllm's worker directory with our modified version:
@@ -11,7 +11,7 @@ Follow the environment setup [guide](berkeley-function-call-leaderboard/README.m
 cp vllm/model_runner.py "$(python -c 'import vllm, os; print(os.path.join(os.path.dirname(vllm.__file__), "worker"))' | tail -n 1)"
 ```
 
-### Non-Parametric Test-Time Adaptation
+### Dynamics Grounding (DG)
 
 #### Step 1: Exploration Goals Synthesis
 Use the [jupyter notebook](berkeley-function-call-leaderboard/notebooks/synthesize_exploration.ipynb) to synthesize the exploration goals.

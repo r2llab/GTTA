@@ -3,7 +3,7 @@
 ### Environment Setup
 Follow the environment setup [guide](https://github.com/ServiceNow/BrowserGym/blob/main/browsergym/webarena/README.md) for WebArena. We adopt [NNetnav](https://github.com/MurtyShikhar/NNetnav)'s codebase for WebArena exploration.
 
-### Parametric Test-Time Adaptation
+### Syntactic Alignment (SA)
 
 **Prerequisites:**
 - Install `vllm==0.7.2`
@@ -19,7 +19,7 @@ cp vllm/model_runner.py "$(python -c 'import vllm, os; print(os.path.join(os.pat
 bash WebArena/run_webarena.sh
 ```
 
-### Non-Parametric Test-Time Adaptation
+### Dynamics Grounding (DG)
 
 #### Step 1: Persona-based Exploration and Environment Dynamics Extraction
 ```bash

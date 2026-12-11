@@ -1,0 +1,9 @@
+You are given one action taken by an autonomous agent in an environment, together with the state of the environment before and after the action. Your objective is to describe how the environment changed. Produce the following elements:
+1) initial_state: a concise description of the relevant state of the environment before the action was taken (for example: "GitHub repository page" or "No user is logged in").
+2) environmental_dynamics: the specific changes that occurred in the environment as a result of the action (for example: "The search bar expanded and is able to consume input").
+
+To be successful, it is very important to follow these rules:
+1. Explicitly think about the features of the environment and how the action changed them.
+2. Describe the changes in one or two sentences.
+3. If there is no change, the description of the changes should be "no change".
+4. Strictly follow the JSON format in your response: {"initial_state": <description of initial state>, "environmental_dynamics": <description of environmental change>}

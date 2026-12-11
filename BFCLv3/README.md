@@ -1,29 +1,38 @@
 ## BFCLv3
 
 ### Environment Setup
-Follow the environment setup [guide](berkeley-function-call-leaderboard/README.md) for BFCLv3.
+1. Install `gtta` from the repository root: `pip install -e ".[openai]"`.
+2. Follow the environment setup [guide](berkeley-function-call-leaderboard/README.md) for BFCLv3 (`pip install -e .` inside `berkeley-function-call-leaderboard/`).
+
+All `bfcl` commands below are run from `berkeley-function-call-leaderboard/`. GTTA is applied in prompting mode only, i.e. for model names without the `-FC` suffix.
 
 ### Syntactic Alignment (SA)
 
 **Setup:**
-1. Replace the `model_runner.py` file in vllm's worker directory with our modified version:
+1. Install `vllm` 0.7.x (`pip install -e ".[oss_eval_vllm]"`).
+2. From the repository root, replace the `model_runner.py` file in vllm's worker directory with our modified version:
 ```bash
-cp vllm/model_runner.py "$(python -c 'import vllm, os; print(os.path.join(os.path.dirname(vllm.__file__), "worker"))' | tail -n 1)"
+cp legacy/vllm_0.7/model_runner.py "$(python -c 'import vllm, os; print(os.path.join(os.path.dirname(vllm.__file__), "worker"))' | tail -n 1)"
 ```
+3. Run [run_bfcl_local.sh](berkeley-function-call-leaderboard/example_scripts/run_bfcl_local.sh). It sets the required variables: `PA_STEPS`, `PA_LR`, `TASK` and `tensor_parallel_size_my`. Set `MASK_TOKENS=true` to leave user turns out of the SA loss (default: all context tokens).
+
+The adaptation vector is reset when a new user query arrives. The reset is signalled through the flag file `.tmp/$TASK/pa_steps=..._lr=....txt`, so the vLLM server and `bfcl` must run from the same directory.
+
+To use SA outside vLLM, see `gtta.sa` in the [main README](../README.md).
 
 ### Dynamics Grounding (DG)
 
 #### Step 1: Exploration Goals Synthesis
-Use the [jupyter notebook](berkeley-function-call-leaderboard/notebooks/synthesize_exploration.ipynb) to synthesize the exploration goals.
+Use the [jupyter notebook](berkeley-function-call-leaderboard/notebooks/synthesize_exploration.ipynb) to synthesize the exploration goals. It writes `data/multi_turn_exploration.json`.
 
 #### Step 2: Exploration Goals Execution
-Put the exploration goals in to `data/` folder and run `bfcl generate` command (see [example script](berkeley-function-call-leaderboard/example_scripts/run_bfcl_api.sh)) with `USE_EXPLORATION_PROMPT=True` flag.
+Run `bfcl generate --test-category multi_turn_exploration` with the `USE_EXPLORATION_PROMPT=True` flag (see [example script](berkeley-function-call-leaderboard/example_scripts/run_bfcl_api.sh)).
 
 #### Step 3: Environment Dynamics Extraction and Filtering
-Use the [jupyter notebook](berkeley-function-call-leaderboard/notebooks/extract_dynamics.ipynb) to extract and filter the environment dynamics.
+Use the [jupyter notebook](berkeley-function-call-leaderboard/notebooks/extract_dynamics.ipynb) to extract and filter the environment dynamics. It writes `environment_dynamics_cleaned.json`, keyed by environment class name (`GorillaFileSystem`, `TwitterAPI`, ...).
 
 #### Step 4: BFCLv3 Task Evaluation
-Execute tasks with the environment dynamics by turning `USE_ENV_DYNAMICS_PROMPT=True` flag and setting `ENV_DYNAMICS_PATH` to the path of the environment dynamics. An example script is provided in [run_bfcl_api.sh](berkeley-function-call-leaderboard/example_scripts/run_bfcl_api.sh).
+Execute tasks with the environment dynamics by turning `USE_ENV_DYNAMICS_PROMPT=True` flag and setting `ENV_DYNAMICS_PATH` to the path of the environment dynamics (`.json` or `.jsonl` written by `gtta.dg.save`). An example script is provided in [run_bfcl_api.sh](berkeley-function-call-leaderboard/example_scripts/run_bfcl_api.sh).
 
 #### Step 5: Evaluation
 Use the official BFCLv3 evaluation script to evaluate the results. An example is as follows:

@@ -19,6 +19,7 @@ from bfcl.utils import load_file, make_json_serializable, sort_key
 from overrides import final
 import tempfile
 import os
+from gtta import dg
 
 class BaseHandler:
     model_name: str
@@ -31,7 +32,8 @@ class BaseHandler:
         self.model_name_underline_replaced = (
             model_name.replace("/", "_").replace("-", "_").replace(".", "_")
         )
-        self.pa_filepath = f"./tmp/bfcl/pa_steps={os.environ.get('PA_STEPS', '-1')}_lr={os.environ.get('PA_LR', '0')}.txt"
+        # Reset flag read by the legacy vLLM patch (legacy/vllm_0.7/model_runner.py): "1" = re-initialize.
+        self.pa_filepath = f".tmp/{os.environ.get('TASK', 'bfcl')}/pa_steps={os.environ.get('PA_STEPS', '-1')}_lr={os.environ.get('PA_LR', '0')}.txt"
         # Create the directory if it doesn't exist
         os.makedirs(os.path.dirname(self.pa_filepath), exist_ok=True)
         self._reset_parameters()
@@ -40,7 +42,7 @@ class BaseHandler:
         self.is_fc_model = False  # Whether the model is a function calling model
 
         if os.environ.get("USE_ENV_DYNAMICS_PROMPT", "False").lower() == "true":
-            self.environment_dynamics = json.load(open(os.environ.get("ENV_DYNAMICS_PATH")))
+            self.environment_dynamics = dg.load(os.environ.get("ENV_DYNAMICS_PATH"))
         else:
             self.environment_dynamics = None
 
@@ -650,9 +652,7 @@ class BaseHandler:
         environments = list(initial_config.keys())
         env_dynamics_str = ""
         if self.environment_dynamics:
-            for env in environments:
-                if env in self.environment_dynamics:
-                    env_dynamics_str += "\n".join(json.dumps(item) for item in self.environment_dynamics[env])
+            env_dynamics_str = dg.render(self.environment_dynamics, envs=environments, style="bfcl")
         inference_data: dict = self._pre_query_processing_prompting(test_entry, environment_dynamics_str=env_dynamics_str)
 
         all_multi_turn_messages: list[list[dict]] = test_entry["question"]

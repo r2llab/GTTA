@@ -34,7 +34,8 @@ dependencies = [
     "tenacity==9.0.0",
     "writer-sdk>=2.1.0",
     "overrides",
-    "boto3"
+    "boto3",
+    "gtta",  # install first from the repository root: pip install -e ../..
 ]
 
 [project.scripts]

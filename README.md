@@ -81,7 +81,7 @@ For BFCLv3 experiment, we modify our method based on the official gorilla codeba
 For Tau-Bench experiment, please refer to [official codebase](https://github.com/sierra-research/tau-bench) with syntactic alignment (SA) (parametric adaptation) enabled.
 
 ### Syntactic Alignment with vLLM
-The paper's SA experiments ran on vLLM through a patched model runner, kept in [`legacy/vllm_0.7/model_runner.py`](legacy/vllm_0.7/model_runner.py). It targets vLLM 0.7.x, assumes a Qwen2.5 (ChatML) tokenizer, and keeps one adaptation vector for the whole server, so serve one episode at a time (`--max-num-seqs 1`). The benchmark READMEs explain how to install it. For new work, prefer `gtta.sa`.
+The benchmark scripts apply SA inside vLLM through a patched model runner, [`legacy/vllm_0.7/model_runner.py`](legacy/vllm_0.7/model_runner.py). It targets vLLM 0.7.x, assumes a Qwen2.5 (ChatML) tokenizer, and keeps one adaptation vector for the whole server, so serve one episode at a time (`--max-num-seqs 1`). The benchmark READMEs explain how to install it. For new work, prefer `gtta.sa`.
 
 ## Citation
 If you find this work useful, please cite:

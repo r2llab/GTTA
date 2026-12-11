@@ -119,29 +119,31 @@ def _loss_and_grad(
     """
     targets = input_ids[1:]
     num_positions = targets.shape[0]
-    target_mask = None if mask is None else mask[1:].to(hidden.dtype)
+
+    # Sums are accumulated in float32 (or float64 if the inputs are): half precision
+    # cannot hold counts or probability sums over thousands of positions.
+    acc = torch.float64 if hidden.dtype == torch.float64 else torch.float32
+    target_mask = None if mask is None else mask[1:].to(device=hidden.device, dtype=acc)
 
     loss_sum = torch.zeros((), device=hidden.device, dtype=torch.float64)
     # Sum over positions of (probs - onehot), kept in vocab space until the end.
-    residual_sum = torch.zeros(weight.shape[0], device=hidden.device, dtype=hidden.dtype)
+    residual_sum = torch.zeros(weight.shape[0], device=hidden.device, dtype=acc)
 
     for start in range(0, num_positions, chunk_size):
         end = min(start + chunk_size, num_positions)
         logits = (hidden[start:end] + delta) @ weight.T
         if bias is not None:
             logits = logits + bias
-        log_probs = torch.log_softmax(logits.float(), dim=-1)
+        log_probs = torch.log_softmax(logits.to(acc), dim=-1)
         chunk_targets = targets[start:end]
         token_log_probs = log_probs.gather(1, chunk_targets.unsqueeze(1)).squeeze(1)
-        probs = log_probs.exp().to(hidden.dtype)
+        probs = log_probs.exp()
         del logits, log_probs
 
         if target_mask is None:
             loss_sum -= token_log_probs.double().sum()
             residual_sum += probs.sum(dim=0)
-            residual_sum.index_add_(
-                0, chunk_targets, -torch.ones_like(chunk_targets, dtype=hidden.dtype)
-            )
+            residual_sum.index_add_(0, chunk_targets, -torch.ones_like(chunk_targets, dtype=acc))
         else:
             chunk_mask = target_mask[start:end]
             loss_sum -= (token_log_probs.double() * chunk_mask.double()).sum()
@@ -153,9 +155,10 @@ def _loss_and_grad(
         num_targets = torch.tensor(float(num_positions), device=hidden.device)
     else:
         num_targets = target_mask.sum().float()
-    denom = num_targets.clamp_min(1.0)
+    denom = num_targets.clamp_min(1.0).to(acc)
     loss = (loss_sum / denom.double()).float()
-    grad = (residual_sum @ weight) / denom.to(hidden.dtype)
+    # The mean residual is small and well scaled, so the final product can use the model dtype.
+    grad = ((residual_sum / denom).to(weight.dtype) @ weight).to(hidden.dtype)
     return loss, grad, num_targets
 
 

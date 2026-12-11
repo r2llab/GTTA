@@ -197,3 +197,11 @@ def test_cli_convert_and_render(tmp_path, capsys):
     capsys.readouterr()
     cli(["render", str(out), "--env", "reddit", "--style", "webarena"])
     assert json.loads(capsys.readouterr().out) == WEB_ITEM
+
+
+@pytest.mark.parametrize("path", SHIPPED, ids=lambda p: "/".join(Path(p).parts[-2:]))
+def test_shipped_items_survive_the_rule_round_trip_unchanged(path):
+    """The text rendered into prompts is identical to dumping the stored items."""
+    for env, items in json.loads(Path(path).read_text()).items():
+        for item in items:
+            assert json.dumps(dg.Rule.from_dict(item, env=env).to_legacy_dict("webarena")) == json.dumps(item)

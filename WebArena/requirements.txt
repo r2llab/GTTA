@@ -7,5 +7,4 @@ distributed
 agentlab
 joblib
 ddgs
-# gtta: install from the repository root with `pip install -e ..`
-gtta
+# also needs gtta, installed from the repository root: pip install -e .

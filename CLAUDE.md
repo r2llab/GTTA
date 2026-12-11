@@ -66,15 +66,15 @@ bfcl evaluate --model MODEL --result-dir RESULT_DIR
 ```
 
 - **Run specific test cases:** list their IDs under the right category in `test_case_ids_to_generate.json` and pass `--run-ids`. With `--run-ids`, `--test-category` is **ignored**: only the listed IDs run.
+- Install `gtta` first (`pip install -e .` at the repo root); `bfcl` imports it but does not list it as a dependency.
 - Example scripts live in `example_scripts/`. `run_bfcl_api.sh` takes a `prompt|function` argument. `run_bfcl_local.sh` sets the SA env vars. Both contain `<YOUR ...>` placeholders you must fill in.
 - GTTA hooks only exist on the **prompting** path, i.e. model names without the `-FC` suffix. The FC path (`inference_multi_turn_FC` etc.) gets no exploration loop, no env dynamics and no SA reset. In `run_bfcl_api.sh`, the `prompt` and `function` branches run identical commands: the model name alone picks the mode.
 - GTTA env flags, read case-insensitively in `bfcl/model_handler/utils.py::system_prompt_pre_processing_chat_model`. Precedence is tutorial > exploration > dynamics:
   - `USE_TUTORIAL_PROMPT`
   - `USE_EXPLORATION_PROMPT`: selects `EXPLORATION_SYSTEM_PROMPT`. Multi-turn entries are routed to `inference_multi_turn_prompting_exploration`, dispatched from both `base_handler.py::inference` (API models) and `base_oss_handler.py::_multi_threaded_inference` (local models). Exploration goals are the `multi_turn_exploration` category, which maps to `data/multi_turn_exploration.json`.
-    - `USE_ENV_DYNAMICS_PROMPT` + `ENV_DYNAMICS_PATH`: loaded in `BaseHandler.__init__` with `gtta.dg.load` and rendered with `gtta.dg.render(style="bfcl")`. The file is keyed by environment class name, i.e. the keys of each entry's `initial_config` such as `GorillaFileSystem` or `TwitterAPI`. The text goes into `ENV_DYNAMICS_SYSTEM_PROMPT`.
+  - `USE_ENV_DYNAMICS_PROMPT` + `ENV_DYNAMICS_PATH`: loaded in `BaseHandler.__init__` with `gtta.dg.load` and rendered with `gtta.dg.render(style="bfcl")`. The file is keyed by environment class name, i.e. the keys of each entry's `initial_config` such as `GorillaFileSystem` or `TwitterAPI`. The text goes into `ENV_DYNAMICS_SYSTEM_PROMPT`.
 - GTTA prompt text lives in `bfcl/constants/{exploration_prompts,env_dynamics_prompt,tutorial_prompts}.py` and `prompts/*.txt`.
 - Notebooks call `gtta.dg`: `notebooks/synthesize_exploration.ipynb` covers DG step 1 and writes `data/multi_turn_exploration.json`. `notebooks/extract_dynamics.ipynb` covers step 3.
-- `gtta` must be installed first (`pip install -e .` at the repo root); `bfcl` imports it.
 - SA reset: in `inference_multi_turn_prompting` (`base_handler.py`), `BaseHandler._reset_parameters()` writes `"1"` to the flag file before the first step of **each turn** and `_toggle_reset_off()` writes `"0"` after it. The exploration and single-turn paths do no handshake.
 
 ## WebArena

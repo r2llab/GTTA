@@ -137,3 +137,22 @@ def test_degenerate_inputs():
         step(hidden, weight, ids[:-1], state0)
     with pytest.raises(ValueError):
         SAConfig(optimizer="rmsprop")
+
+
+@pytest.mark.parametrize("dtype", [torch.bfloat16, torch.float16])
+def test_half_precision_gradient_stays_accurate_on_long_repetitive_context(dtype):
+    """Sums over thousands of positions must not be accumulated in half precision."""
+    g = torch.Generator().manual_seed(8)
+    seq, dim, vocab = 6000, 16, 64
+    hidden = torch.randn(seq, dim, generator=g).to(dtype)
+    weight = (0.5 * torch.randn(vocab, dim, generator=g)).to(dtype)
+    ids = torch.randint(0, vocab, (seq,), generator=g)
+    ids[::3] = 7  # one token repeated thousands of times
+    delta = torch.zeros(dim, dtype=dtype)
+
+    # Reference in float64 on the same (already rounded) inputs.
+    _, ref, _ = _loss_and_grad(hidden.double(), weight.double(), None, ids, delta.double(), None, 1024)
+    _, grad, _ = _loss_and_grad(hidden, weight, None, ids, delta, None, 1024)
+    assert grad.dtype == dtype
+    relative_error = (grad.double() - ref).norm() / ref.norm()
+    assert relative_error < 0.02

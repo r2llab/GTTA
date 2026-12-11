@@ -23,7 +23,7 @@ To use SA outside vLLM, see `gtta.sa` in the [main README](../README.md).
 ### Dynamics Grounding (DG)
 
 #### Step 1: Exploration Goals Synthesis
-Use the [jupyter notebook](berkeley-function-call-leaderboard/notebooks/synthesize_exploration.ipynb) to synthesize the exploration goals. It writes `data/multi_turn_exploration.json`.
+Use the [jupyter notebook](berkeley-function-call-leaderboard/notebooks/synthesize_exploration.ipynb) to synthesize the exploration goals. It writes `data/multi_turn_exploration.json`, replacing the goals shipped in this repository.
 
 #### Step 2: Exploration Goals Execution
 Run `bfcl generate --test-category multi_turn_exploration` with the `USE_EXPLORATION_PROMPT=True` flag (see [example script](berkeley-function-call-leaderboard/example_scripts/run_bfcl_api.sh)).

@@ -4,7 +4,7 @@
 1. Install `gtta` from the repository root: `pip install -e ".[openai]"`.
 2. Follow the environment setup [guide](berkeley-function-call-leaderboard/README.md) for BFCLv3 (`pip install -e .` inside `berkeley-function-call-leaderboard/`).
 
-All `bfcl` commands below are run from `berkeley-function-call-leaderboard/`. GTTA is applied in prompting mode only, i.e. for model names without the `-FC` suffix.
+All `bfcl` commands below are run from `berkeley-function-call-leaderboard/`. Export your API key in the shell first (`export OPENAI_API_KEY=...`): `bfcl generate` does not read the `.env` file. GTTA is applied in prompting mode only, i.e. for model names without the `-FC` suffix.
 
 ### Syntactic Alignment (SA)
 
@@ -29,13 +29,17 @@ Use the [jupyter notebook](berkeley-function-call-leaderboard/notebooks/synthesi
 Run `bfcl generate --test-category multi_turn_exploration` with the `USE_EXPLORATION_PROMPT=True` flag (see [example script](berkeley-function-call-leaderboard/example_scripts/run_bfcl_api.sh)).
 
 #### Step 3: Environment Dynamics Extraction and Filtering
-Use the [jupyter notebook](berkeley-function-call-leaderboard/notebooks/extract_dynamics.ipynb) to extract and filter the environment dynamics. It writes `environment_dynamics_cleaned.json`, keyed by environment class name (`GorillaFileSystem`, `TwitterAPI`, ...).
+Use the [jupyter notebook](berkeley-function-call-leaderboard/notebooks/extract_dynamics.ipynb) to extract and filter the environment dynamics. The same steps are available as a script:
+```bash
+python example_scripts/extract_dynamics.py --results RESULT_DIR/MODEL_NAME --out-dir DYNAMICS_DIR --extract-model gpt-4o --filter-model o3
+```
+ It writes `environment_dynamics_cleaned.json`, keyed by environment class name (`GorillaFileSystem`, `TwitterAPI`, ...).
 
 #### Step 4: BFCLv3 Task Evaluation
 Execute tasks with the environment dynamics by turning `USE_ENV_DYNAMICS_PROMPT=True` flag and setting `ENV_DYNAMICS_PATH` to the path of the environment dynamics (`.json` or `.jsonl` written by `gtta.dg.save`). An example script is provided in [run_bfcl_api.sh](berkeley-function-call-leaderboard/example_scripts/run_bfcl_api.sh).
 
 #### Step 5: Evaluation
-Use the official BFCLv3 evaluation script to evaluate the results. An example is as follows:
+Use the official BFCLv3 evaluation script to evaluate the results. It needs results for the whole test category (it stops if only some test IDs were generated with `--run-ids`). An example is as follows:
 ```bash
 bfcl evaluate --model MODEL_NAME --result-dir RESULT_DIR
 ```

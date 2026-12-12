@@ -191,6 +191,18 @@ api_inference_model_map = {
         is_fc_model=True,
         underscore_to_dot=True,
     ),
+    "gpt-6-luna": ModelConfig(
+        model_name="gpt-6-luna",
+        display_name="GPT-6-luna (Prompt)",
+        url="https://platform.openai.com/docs/models",
+        org="OpenAI",
+        license="Proprietary",
+        model_handler=OpenAIHandler,
+        input_price=None,
+        output_price=None,
+        is_fc_model=False,
+        underscore_to_dot=False,
+    ),
     "gpt-4.1-mini-2025-04-14": ModelConfig(
         model_name="gpt-4.1-mini-2025-04-14",
         display_name="GPT-4.1-mini-2025-04-14 (Prompt)",

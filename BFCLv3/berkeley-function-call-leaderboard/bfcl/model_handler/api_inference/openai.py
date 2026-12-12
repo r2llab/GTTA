@@ -169,7 +169,8 @@ class OpenAIHandler(BaseHandler):
 
         # OpenAI reasoning models don't support temperature parameter
         # Beta limitation: https://platform.openai.com/docs/guides/reasoning/beta-limitations
-        if "o1" in self.model_name or "o3-mini" in self.model_name:
+        # GPT-5 and GPT-6 models only accept the default temperature
+        if any(name in self.model_name for name in ("o1", "o3-mini", "gpt-5", "gpt-6")):
             return self.generate_with_backoff(
                 messages=inference_data["message"],
                 model=self.model_name,

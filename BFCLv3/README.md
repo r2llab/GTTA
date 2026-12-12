@@ -6,6 +6,8 @@
 
 All `bfcl` commands below are run from `berkeley-function-call-leaderboard/`. Export your API key in the shell first (`export OPENAI_API_KEY=...`): `bfcl generate` does not read the `.env` file. GTTA is applied in prompting mode only, i.e. for model names without the `-FC` suffix.
 
+Models on [OpenRouter](https://openrouter.ai) run through `OpenRouterHandler` (needs `OPENROUTER_API_KEY`). `qwen/qwen3-235b-a22b-2507` is registered; to add another, copy its entry in `bfcl/constants/model_config.py` and use the OpenRouter model id as the name.
+
 ### Syntactic Alignment (SA)
 
 **Setup:**
@@ -33,6 +35,7 @@ Use the [jupyter notebook](berkeley-function-call-leaderboard/notebooks/extract_
 ```bash
 python example_scripts/extract_dynamics.py --results RESULT_DIR/MODEL_NAME --out-dir DYNAMICS_DIR --extract-model gpt-4o --filter-model o3
 ```
+The paper filters with `o3`, which OpenAI has since retired; pass any current reasoning model as `--filter-model`. To filter again without repeating the extraction, add `--filter-only`.
  It writes `environment_dynamics_cleaned.json`, keyed by environment class name (`GorillaFileSystem`, `TwitterAPI`, ...).
 
 #### Step 4: BFCLv3 Task Evaluation

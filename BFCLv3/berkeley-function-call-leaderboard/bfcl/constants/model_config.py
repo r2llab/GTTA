@@ -18,6 +18,7 @@ from bfcl.model_handler.api_inference.nova import NovaHandler
 from bfcl.model_handler.api_inference.novita import NovitaHandler
 from bfcl.model_handler.api_inference.nvidia import NvidiaHandler
 from bfcl.model_handler.api_inference.openai import OpenAIHandler
+from bfcl.model_handler.api_inference.openrouter import OpenRouterHandler
 from bfcl.model_handler.api_inference.writer import WriterHandler
 from bfcl.model_handler.api_inference.yi import YiHandler
 from bfcl.model_handler.local_inference.bielik import BielikHandler
@@ -1567,6 +1568,18 @@ local_inference_model_map = {
 
 # Inference through third-party inference platforms for open-source models
 third_party_inference_model_map = {
+    "qwen/qwen3-235b-a22b-2507": ModelConfig(
+        model_name="qwen/qwen3-235b-a22b-2507",
+        display_name="Qwen3-235B-A22B-Instruct-2507 (Prompt, OpenRouter)",
+        url="https://openrouter.ai/qwen/qwen3-235b-a22b-2507",
+        org="Qwen",
+        license="apache-2.0",
+        model_handler=OpenRouterHandler,
+        input_price=None,
+        output_price=None,
+        is_fc_model=False,
+        underscore_to_dot=False,
+    ),
     # Novita AI
     "meta-llama/llama-4-maverick-17b-128e-instruct-fp8-novita": ModelConfig(
         model_name="meta-llama/llama-4-maverick-17b-128e-instruct-fp8-novita",

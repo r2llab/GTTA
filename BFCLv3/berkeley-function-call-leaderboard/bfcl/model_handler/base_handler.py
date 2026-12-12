@@ -21,6 +21,24 @@ import tempfile
 import os
 from gtta import dg
 
+def normalize_exploration_response(text) -> tuple[str, bool]:
+    """Prepare an exploration reply for decoding.
+
+    Models often put several calls on separate lines (``[a()]\n[b()]``) or add
+    ``###STOP`` after a call. Returns the calls merged into one list
+    (``[a(), b()]``) and whether the model asked to stop. Text that is not a
+    list of bracketed lines is returned unchanged (minus ``###STOP``).
+    """
+    if not isinstance(text, str):
+        return text, False
+    wants_stop = "###STOP" in text
+    cleaned = text.replace("###STOP", "").strip()
+    lines = [line.strip() for line in cleaned.splitlines() if line.strip()]
+    if len(lines) > 1 and all(line.startswith("[") and line.endswith("]") for line in lines):
+        cleaned = "[" + ", ".join(line[1:-1] for line in lines) + "]"
+    return cleaned, wants_stop
+
+
 class BaseHandler:
     model_name: str
     model_style: ModelStyle
@@ -438,11 +456,12 @@ class BaseHandler:
             except Exception as e:
                 print(f"The model output is errouneous: {str(e)}")
                 break
-            if step_counter > 0:
-                # we check if the model has finished wants to stop
-                if "###STOP" in text_response:
-                    print(f"Model has finished exploring and wants to stop. Stopping the exploration.")
-                    break
+            # Stop only on a reply with ###STOP and no calls. Calls sent together with ###STOP are
+            # executed and their results returned, so the model decides again with the results in hand.
+            normalized_response, wants_stop = normalize_exploration_response(text_response)
+            if wants_stop and not normalized_response:
+                print(f"Model has finished exploring and wants to stop. Stopping the exploration.")
+                break
 
             # This part of logging is disabled by default because it is too verbose and will make the result file extremely large
             # It is only useful to see if the inference pipeline is working as expected (eg, does it convert all the inputs correctly)
@@ -483,7 +502,9 @@ class BaseHandler:
 
             # Try decoding the model response
             try:
-                decoded_model_responses = self.decode_execute(model_responses)
+                decoded_model_responses = self.decode_execute(
+                    normalized_response if isinstance(model_responses, str) else model_responses
+                )
                 current_step_inference_log.append(
                     {
                         "role": "handler_log",

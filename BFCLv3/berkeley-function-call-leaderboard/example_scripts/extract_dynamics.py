@@ -49,19 +49,7 @@ def read_trajectory(entry: dict) -> tuple[str, list[tuple[str, str]]]:
     return goal, steps
 
 
-def main() -> None:
-    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--results", required=True, help="directory with *_result.json exploration files")
-    parser.add_argument("--out-dir", required=True)
-    parser.add_argument("--extract-model", default="gpt-4o")
-    parser.add_argument("--filter-model", default="o3")
-    parser.add_argument("--base-url", default=None, help="OpenAI-compatible endpoint (default: OpenAI)")
-    args = parser.parse_args()
-
-    extract_llm = dg.openai_llm(args.extract_model, base_url=args.base_url)
-    filter_llm = dg.openai_llm(args.filter_model, base_url=args.base_url)
-    out_dir = Path(args.out_dir)
-
+def extract_all(args, extract_llm) -> dict[str, list[dg.Rule]]:
     paths = sorted(Path(args.results).glob("*_result.json"))
     if not paths:
         raise SystemExit(f"no *_result.json files in {args.results}")
@@ -84,7 +72,34 @@ def main() -> None:
             except ValueError as error:
                 print(f"{entry['id']}: could not parse the extracted dynamics: {error}")
         print(f"{class_name}: {len(rules)} rules extracted")
-    dg.save(dynamics, out_dir / "environment_dynamics.json", style="bfcl")
+    return dynamics
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--results", default=None, help="directory with *_result.json exploration files")
+    parser.add_argument("--out-dir", required=True)
+    parser.add_argument("--extract-model", default="gpt-4o")
+    parser.add_argument("--filter-model", default="o3")
+    parser.add_argument("--base-url", default=None, help="OpenAI-compatible endpoint (default: OpenAI)")
+    parser.add_argument(
+        "--filter-only",
+        action="store_true",
+        help="skip extraction and filter the environment_dynamics.json already in --out-dir",
+    )
+    args = parser.parse_args()
+
+    if not args.filter_only and not args.results:
+        parser.error("--results is required unless --filter-only is given")
+    extract_llm = dg.openai_llm(args.extract_model, base_url=args.base_url)
+    filter_llm = dg.openai_llm(args.filter_model, base_url=args.base_url)
+    out_dir = Path(args.out_dir)
+
+    if args.filter_only:
+        dynamics = dg.group(dg.load(out_dir / "environment_dynamics.json"))
+    else:
+        dynamics = extract_all(args, extract_llm)
+        dg.save(dynamics, out_dir / "environment_dynamics.json", style="bfcl")
 
     cleaned: dict[str, list[dg.Rule]] = {}
     for class_name, rules in dynamics.items():

@@ -71,8 +71,10 @@ bfcl evaluate --model MODEL --result-dir RESULT_DIR
 - GTTA hooks only exist on the **prompting** path, i.e. model names without the `-FC` suffix. The FC path (`inference_multi_turn_FC` etc.) gets no exploration loop, no env dynamics and no SA reset. In `run_bfcl_api.sh`, the `prompt` and `function` branches run identical commands: the model name alone picks the mode.
 - GTTA env flags, read case-insensitively in `bfcl/model_handler/utils.py::system_prompt_pre_processing_chat_model`. Precedence is tutorial > exploration > dynamics:
   - `USE_TUTORIAL_PROMPT`
-  - `USE_EXPLORATION_PROMPT`: selects `EXPLORATION_SYSTEM_PROMPT`. Multi-turn entries are routed to `inference_multi_turn_prompting_exploration`, dispatched from both `base_handler.py::inference` (API models) and `base_oss_handler.py::_multi_threaded_inference` (local models). Exploration goals are the `multi_turn_exploration` category, which maps to `data/multi_turn_exploration.json`.
+  - `USE_EXPLORATION_PROMPT`: selects `EXPLORATION_SYSTEM_PROMPT`. Multi-turn entries are routed to `inference_multi_turn_prompting_exploration`, dispatched from both `base_handler.py::inference` (API models) and `base_oss_handler.py::_multi_threaded_inference` (local models). Exploration goals are the `multi_turn_exploration` category, which maps to `data/multi_turn_exploration.json`. The exploration loop merges calls written on separate lines (`normalize_exploration_response`) and stops only on a reply that has `###STOP` and no calls; calls sent together with `###STOP` are executed and the model is queried again.
   - `USE_ENV_DYNAMICS_PROMPT` + `ENV_DYNAMICS_PATH`: loaded in `BaseHandler.__init__` with `gtta.dg.load` and rendered with `gtta.dg.render(style="bfcl")`. The file is keyed by environment class name, i.e. the keys of each entry's `initial_config` such as `GorillaFileSystem` or `TwitterAPI`. The text goes into `ENV_DYNAMICS_SYSTEM_PROMPT`.
+- `OpenRouterHandler` (`api_inference/openrouter.py`) serves OpenRouter model ids such as `qwen/qwen3-235b-a22b-2507`; needs `OPENROUTER_API_KEY`.
+- `example_scripts/extract_dynamics.py` runs DG step 3 from the command line (`--filter-only` re-filters an existing `environment_dynamics.json`). `bfcl evaluate` needs results for the whole category and the handler's API key in the environment.
 - GTTA prompt text lives in `bfcl/constants/{exploration_prompts,env_dynamics_prompt,tutorial_prompts}.py` and `prompts/*.txt`.
 - Notebooks call `gtta.dg`: `notebooks/synthesize_exploration.ipynb` covers DG step 1 and writes `data/multi_turn_exploration.json`. `notebooks/extract_dynamics.ipynb` covers step 3.
 - SA reset: in `inference_multi_turn_prompting` (`base_handler.py`), `BaseHandler._reset_parameters()` writes `"1"` to the flag file before the first step of **each turn** and `_toggle_reset_off()` writes `"0"` after it. The exploration and single-turn paths do no handshake.
@@ -98,5 +100,5 @@ bash WebArena/run_webarena.sh      # task evaluation (OpenAI provider by default
 ## Known gaps
 
 - WebArena SA: `ResetCommunicator` POSTs to `http://localhost:$RESET_PORT/set_pa_reset_{on,off}`. No such server is in the repo and nothing calls these methods, so with the legacy patch the vector is re-initialized on every prefill.
-- The benchmark-side changes (BFCL handler, WebArena injector, legacy patch attributes) have only been import- and unit-tested, not run end to end on the benchmarks.
+- BFCL DG has been run end to end with API models (exploration, extraction, filtering, injection, scoring). The WebArena injector, the BFCL local-model path and the legacy patch attributes have only been import- and unit-tested.
 - There is no vLLM integration of `gtta.sa` other than the legacy patch.

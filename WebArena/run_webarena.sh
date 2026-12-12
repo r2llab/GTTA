@@ -1,3 +1,6 @@
+# Paths below are relative to the WebArena/ directory.
+cd "$(dirname "$0")"
+
 BASE_URL="<YOUR BASE URL>"
 export WA_SHOPPING="$BASE_URL:8082"
 export WA_SHOPPING_ADMIN="$BASE_URL:8083/admin"

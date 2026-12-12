@@ -23,6 +23,8 @@ from llms import (
 )
 from llms.tokenizers import Tokenizer
 import argparse
+from gtta import dg
+from agent.env_dynamics import EnvDynamicsInjector
 import logging
 
 from agent.prompts import *
@@ -358,8 +360,10 @@ class EnvDynamicsAgent(BrowserGymAgent):
     
     def save_env_dynamics(self, task_name, website_name):
         os.makedirs(f"./env_dynamics/{website_name}", exist_ok=True)
+        # Validate against the gtta.dg schema, then store as a list of {initial_state, action, environmental_dynamics}.
+        rules = [dg.Rule.from_dict(d, env=website_name) for d in self.environmental_dynamics]
         with open(f"./env_dynamics/{website_name}/{task_name}.json", "w") as f:
-            json.dump(self.environmental_dynamics, f, indent=2)
+            json.dump([r.to_legacy_dict("webarena") for r in rules], f, indent=2)
 
     def obs_preprocessor(self, obs: dict) -> dict:
         return self._obs_preprocessor(obs)
@@ -780,6 +784,12 @@ class NNetNavBrowserGymAgent(BrowserGymAgent):
         else:
             self.reset_communicator = ResetCommunicator(f"http://localhost:{reset_port}", PA_STEPS, PA_LR, mask_tokens, task)
 
+        # Dynamics Grounding: load the rules once; they are added to the prompt in get_action.
+        if os.environ.get("USE_ENV_DYNAMICS", "false") == "true":
+            self.env_dynamics = EnvDynamicsInjector()
+        else:
+            self.env_dynamics = None
+
         self._obs_preprocessor = dp.make_obs_preprocessor(flags.obs)
         self.action_set_tag = action_set_tag
         self.lm_config = lm_config
@@ -798,9 +808,13 @@ class NNetNavBrowserGymAgent(BrowserGymAgent):
         self.actions = ["None"]
         self.obs_history = []
         self.past_transitions = []
+        if getattr(self, "env_dynamics", None) is not None:
+            self.env_dynamics.reset()
 
     def get_action(self, obs: dict, tutorial: str = None, env_dynamics_str: str = None) -> dict:
         self.obs_history.append(obs)
+        if env_dynamics_str is None and self.env_dynamics is not None:
+            env_dynamics_str = self.env_dynamics.render(obs)
         prompt = self.prompt_constructor.construct(
             obs, meta_data={"action_history": self.actions, "tutorial": tutorial, "env_dynamics_str": env_dynamics_str}
         )

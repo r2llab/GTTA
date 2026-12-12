@@ -1052,6 +1052,9 @@ class GPUModelRunnerBase(ModelRunnerBase[TModelInputForGPU]):
         
         self.per_traj_loss_list = []
         self.all_loss_list = []
+        # "true" excludes user turns from the SA loss; default uses all context tokens.
+        self.mask_tokens = os.environ.get("MASK_TOKENS", "false").lower()
+        self.all_loss_list_path = f".tmp/{os.environ.get('TASK')}/pa_steps={os.environ.get('PA_STEPS', '-1')}_lr={os.environ.get('PA_LR', '0')}_loss.json"
         # TODO: instead of using local file with atomic i/o for communication, we should use shared memory
         os.makedirs(os.path.dirname(self.all_loss_list_path), exist_ok=True)
         self.pa_envvar_path = f".tmp/{os.environ.get('TASK')}/pa_steps={os.environ.get('PA_STEPS', '-1')}_lr={os.environ.get('PA_LR', '0')}.txt"

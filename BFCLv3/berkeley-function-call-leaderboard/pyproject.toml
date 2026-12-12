@@ -35,6 +35,7 @@ dependencies = [
     "writer-sdk>=2.1.0",
     "overrides",
     "boto3"
+    # also needs gtta, installed from the repository root: pip install -e ../..
 ]
 
 [project.scripts]

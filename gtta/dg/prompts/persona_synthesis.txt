@@ -1,0 +1,7 @@
+You are an expert at creating realistic user personas given a website. You are given the name of a website and some example outputs for the website, generate a diverse list of ${N} personas, each with a unique "persona" name and a 1-2 sentence "description" of their typical behavior, interests, or motivations on that site.
+
+Format your output as a JSON array, where each element is an object with two fields:
+- "persona": a short, descriptive name for the persona (e.g., "Casual Browser", "Tech Enthusiast")
+- "description": a brief description of how this persona typically uses the website
+
+Now, generate a list of personas in the specified JSON format. You are given the name of the website and some example outputs for the website.

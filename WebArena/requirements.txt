@@ -4,3 +4,7 @@ gymnasium
 bs4
 browsergym
 distributed
+agentlab
+joblib
+ddgs
+# also needs gtta, installed from the repository root: pip install -e .

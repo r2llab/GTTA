@@ -19,6 +19,35 @@ from bfcl.utils import load_file, make_json_serializable, sort_key
 from overrides import final
 import tempfile
 import os
+from gtta import dg
+
+def normalize_exploration_response(text) -> tuple[str, bool]:
+    """Prepare an exploration reply for decoding.
+
+    Models often put several calls on separate lines (``[a()]\n[b()]``) or add
+    ``###STOP`` after a call. Returns the calls merged into one list
+    (``[a(), b()]``) and whether the model asked to stop. Text that is not a
+    list of bracketed lines is returned unchanged (minus ``###STOP``).
+    """
+    if not isinstance(text, str):
+        return text, False
+    wants_stop = "###STOP" in text
+    cleaned = text.replace("###STOP", "").strip()
+    lines = [line.strip() for line in cleaned.splitlines() if line.strip()]
+    if len(lines) > 1 and all(line.startswith("[") and line.endswith("]") for line in lines):
+        cleaned = "[" + ", ".join(line[1:-1] for line in lines) + "]"
+    return cleaned, wants_stop
+
+
+def render_env_dynamics(dynamics, environments) -> str:
+    """Rules of the given environments as prompt text, exactly as in the released code.
+
+    One JSON object per line within an environment. The blocks of two environments
+    are joined with no separator: the released code did this and the reported
+    results used that prompt, so it is kept.
+    """
+    return "".join(dg.render(dynamics, envs=[env], style="bfcl") for env in environments)
+
 
 class BaseHandler:
     model_name: str
@@ -31,7 +60,8 @@ class BaseHandler:
         self.model_name_underline_replaced = (
             model_name.replace("/", "_").replace("-", "_").replace(".", "_")
         )
-        self.pa_filepath = f"./tmp/bfcl/pa_steps={os.environ.get('PA_STEPS', '-1')}_lr={os.environ.get('PA_LR', '0')}.txt"
+        # Reset flag read by the legacy vLLM patch (legacy/vllm_0.7/model_runner.py): "1" = re-initialize.
+        self.pa_filepath = f".tmp/{os.environ.get('TASK', 'bfcl')}/pa_steps={os.environ.get('PA_STEPS', '-1')}_lr={os.environ.get('PA_LR', '0')}.txt"
         # Create the directory if it doesn't exist
         os.makedirs(os.path.dirname(self.pa_filepath), exist_ok=True)
         self._reset_parameters()
@@ -40,7 +70,7 @@ class BaseHandler:
         self.is_fc_model = False  # Whether the model is a function calling model
 
         if os.environ.get("USE_ENV_DYNAMICS_PROMPT", "False").lower() == "true":
-            self.environment_dynamics = json.load(open(os.environ.get("ENV_DYNAMICS_PATH")))
+            self.environment_dynamics = dg.load(os.environ.get("ENV_DYNAMICS_PATH"))
         else:
             self.environment_dynamics = None
 
@@ -436,11 +466,12 @@ class BaseHandler:
             except Exception as e:
                 print(f"The model output is errouneous: {str(e)}")
                 break
-            if step_counter > 0:
-                # we check if the model has finished wants to stop
-                if "###STOP" in text_response:
-                    print(f"Model has finished exploring and wants to stop. Stopping the exploration.")
-                    break
+            # Stop only on a reply with ###STOP and no calls. Calls sent together with ###STOP are
+            # executed and their results returned, so the model decides again with the results in hand.
+            normalized_response, wants_stop = normalize_exploration_response(text_response)
+            if wants_stop and not normalized_response:
+                print(f"Model has finished exploring and wants to stop. Stopping the exploration.")
+                break
 
             # This part of logging is disabled by default because it is too verbose and will make the result file extremely large
             # It is only useful to see if the inference pipeline is working as expected (eg, does it convert all the inputs correctly)
@@ -481,7 +512,9 @@ class BaseHandler:
 
             # Try decoding the model response
             try:
-                decoded_model_responses = self.decode_execute(model_responses)
+                decoded_model_responses = self.decode_execute(
+                    normalized_response if isinstance(model_responses, str) else model_responses
+                )
                 current_step_inference_log.append(
                     {
                         "role": "handler_log",
@@ -650,9 +683,7 @@ class BaseHandler:
         environments = list(initial_config.keys())
         env_dynamics_str = ""
         if self.environment_dynamics:
-            for env in environments:
-                if env in self.environment_dynamics:
-                    env_dynamics_str += "\n".join(json.dumps(item) for item in self.environment_dynamics[env])
+            env_dynamics_str = render_env_dynamics(self.environment_dynamics, environments)
         inference_data: dict = self._pre_query_processing_prompting(test_entry, environment_dynamics_str=env_dynamics_str)
 
         all_multi_turn_messages: list[list[dict]] = test_entry["question"]

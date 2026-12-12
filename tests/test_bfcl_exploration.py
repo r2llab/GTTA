@@ -29,3 +29,24 @@ def test_normalized_multi_line_reply_decodes():
 
 def test_non_string_reply_passes_through():
     assert normalize(None) == (None, False)
+
+
+def test_env_dynamics_prompt_matches_released_code():
+    import json
+
+    from gtta import dg
+
+    items = {
+        "GorillaFileSystem": [
+            {"initial_state": "a", "action_taken": "ls()", "environmental_dynamics": "x"},
+            {"initial_state": "b", "action_taken": "pwd()", "environmental_dynamics": "y"},
+        ],
+        "TwitterAPI": [{"initial_state": "c", "action_taken": "post()", "environmental_dynamics": "z"}],
+    }
+    environments = ["GorillaFileSystem", "MathAPI", "TwitterAPI"]
+    released = ""
+    for env in environments:  # the loop of the released base_handler.py
+        if env in items:
+            released += "\n".join(json.dumps(item) for item in items[env])
+    dynamics = {env: [dg.Rule.from_dict(i, env=env) for i in rules] for env, rules in items.items()}
+    assert base_handler.render_env_dynamics(dynamics, environments) == released

@@ -39,6 +39,16 @@ def normalize_exploration_response(text) -> tuple[str, bool]:
     return cleaned, wants_stop
 
 
+def render_env_dynamics(dynamics, environments) -> str:
+    """Rules of the given environments as prompt text, exactly as in the released code.
+
+    One JSON object per line within an environment. The blocks of two environments
+    are joined with no separator: the released code did this and the reported
+    results used that prompt, so it is kept.
+    """
+    return "".join(dg.render(dynamics, envs=[env], style="bfcl") for env in environments)
+
+
 class BaseHandler:
     model_name: str
     model_style: ModelStyle
@@ -673,7 +683,7 @@ class BaseHandler:
         environments = list(initial_config.keys())
         env_dynamics_str = ""
         if self.environment_dynamics:
-            env_dynamics_str = dg.render(self.environment_dynamics, envs=environments, style="bfcl")
+            env_dynamics_str = render_env_dynamics(self.environment_dynamics, environments)
         inference_data: dict = self._pre_query_processing_prompting(test_entry, environment_dynamics_str=env_dynamics_str)
 
         all_multi_turn_messages: list[list[dict]] = test_entry["question"]
